@@ -3,6 +3,7 @@
 A standalone Python app that turns the Week 2 Day 2 notebook into a small, GitHub-ready SDR automation project.
 
 The app uses the OpenAI Agents SDK to generate three cold email drafts, pick the best one, hand it off to an email formatting agent, convert it to HTML, and send it with SendGrid.
+It also exposes a SendGrid Inbound Parse webhook that lets an agent respond to prospect replies.
 
 ## What It Does
 
@@ -14,6 +15,8 @@ The app uses the OpenAI Agents SDK to generate three cold email drafts, pick the
 - Hands the winning draft to an Email Manager agent.
 - Generates a subject line and HTML email body.
 - Sends the final email through SendGrid.
+- Handles inbound SendGrid reply webhooks.
+- Uses an Email Response Agent to decide whether and how to answer a reply.
 - Provides a simple Gradio web UI.
 
 ## Requirements
@@ -45,9 +48,13 @@ SENDGRID_API_KEY=your-sendgrid-api-key
 SENDER_EMAIL=your-verified-sendgrid-sender@example.com
 RECIPIENT_EMAIL=prospect@example.com
 OPENAI_MODEL=gpt-4o-mini
+LOG_LEVEL=INFO
+SENDGRID_WEBHOOK_TOKEN=change-me
 ```
 
 `SENDER_EMAIL` must be verified in SendGrid.
+`LOG_LEVEL` is optional and defaults to `INFO`. Use `DEBUG` for more webhook parsing detail.
+`SENDGRID_WEBHOOK_TOKEN` is optional. If set, webhook requests must include it as either an `x-webhook-token` header or `token` query parameter.
 
 ## Run
 
@@ -63,6 +70,28 @@ Example prompt:
 Send out a cold sales email addressed to Dear CEO from Alice
 ```
 
+## SendGrid Reply Webhook
+
+The app exposes this endpoint for SendGrid Inbound Parse:
+
+```text
+POST /webhooks/sendgrid/reply
+```
+
+For local testing, expose the app with a tunnel such as ngrok:
+
+```bash
+ngrok http 7860
+```
+
+Then configure SendGrid Inbound Parse to post replies to:
+
+```text
+https://your-tunnel-url/webhooks/sendgrid/reply?token=change-me
+```
+
+The webhook accepts SendGrid form posts and forwards the parsed reply to the Email Response Agent. The agent can use the existing subject writer, HTML converter, and SendGrid email tool to reply to the original sender.
+
 ## Architecture
 
 ```mermaid
@@ -73,9 +102,11 @@ flowchart TD
     SA2["Engaging Sales Agent"]
     SA3["Busy Sales Agent"]
     EM["Email Manager Agent"]
+    RA["Email Response Agent"]
     SW["Subject Writer Tool"]
     HC["HTML Converter Tool"]
     SG["SendGrid Tool"]
+    WH["SendGrid Reply Webhook"]
 
     UI --> SM
     SM --> SA1
@@ -85,6 +116,10 @@ flowchart TD
     EM --> SW
     EM --> HC
     EM --> SG
+    WH --> RA
+    RA --> SW
+    RA --> HC
+    RA --> SG
 ```
 
 ## Tracing

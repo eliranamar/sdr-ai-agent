@@ -3,9 +3,12 @@ name = "sdr-agent"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
+    "fastapi",
     "gradio",
     "openai",
     "openai-agents",
+    "python-multipart",
     "python-dotenv",
     "sendgrid",
+    "uvicorn",
 ]

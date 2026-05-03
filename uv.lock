@@ -1998,20 +1998,26 @@ name = "sdr-agent"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "fastapi" },
     { name = "gradio" },
     { name = "openai" },
     { name = "openai-agents" },
     { name = "python-dotenv" },
+    { name = "python-multipart" },
     { name = "sendgrid" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi" },
     { name = "gradio" },
     { name = "openai" },
     { name = "openai-agents" },
     { name = "python-dotenv" },
+    { name = "python-multipart" },
     { name = "sendgrid" },
+    { name = "uvicorn" },
 ]
 
 [[package]]
