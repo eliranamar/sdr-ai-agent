@@ -374,18 +374,23 @@ Generate, select, format, and send a cold sales email using OpenAI Agents and Se
     return demo
 
 
+async def sendgrid_reply_webhook(request: Request) -> Dict[str, str]:
+    logger.info("Received SendGrid reply webhook")
+    verify_webhook_request(request)
+    payload = await parse_sendgrid_payload(request)
+    agent_result = await handle_email_reply(payload)
+    logger.info("SendGrid reply webhook processed successfully")
+    return {"status": "processed", "agent_result": agent_result}
+
+
 def build_app() -> FastAPI:
     logger.info("Building ComplAI SDR app with model %s", MODEL)
     app = FastAPI(title="ComplAI SDR Agent")
-
-    @app.post("/webhooks/sendgrid/reply")
-    async def sendgrid_reply_webhook(request: Request) -> Dict[str, str]:
-        logger.info("Received SendGrid reply webhook")
-        verify_webhook_request(request)
-        payload = await parse_sendgrid_payload(request)
-        agent_result = await handle_email_reply(payload)
-        logger.info("SendGrid reply webhook processed successfully")
-        return {"status": "processed", "agent_result": agent_result}
+    app.add_api_route(
+        "/webhooks/sendgrid/reply",
+        sendgrid_reply_webhook,
+        methods=["POST"],
+    )
 
     return gr.mount_gradio_app(app, build_ui(), path="/")
 
